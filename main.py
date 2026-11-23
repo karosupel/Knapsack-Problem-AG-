@@ -111,5 +111,3 @@ winningItems = knapsackAlgorithm.solve().items
 # PrintItems(winningItems)
 #test twojej matki
 #halo git
-#git?
-print("chuj")
