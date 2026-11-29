@@ -103,6 +103,7 @@ class Crossover():
         while len(new_population.candidates) < population_size:
             parent1, parent2 = random.choices(parents, k=2)
             child = Crossover.MakeChildren(parent1, parent2)
+            child = Crossover.Mutate(child)
             child.CalculateFitness()
             new_population.AddToPopulation(child)
 
@@ -126,6 +127,28 @@ class Crossover():
 
         return child
 
+    @staticmethod
+    def Mutate(child, mutationParameter = 0.3):
+        #decide if to mutate depending on mutation parameter
+        if (random.random() < mutationParameter):
+            #nie mutuj
+            return child
+
+        available_items = [
+        item for item in itemsData
+        if item not in child.items
+        ]
+
+        #decide how to mutate (remove/add item)
+        if (random.random() < 0.5 and len(child.items) > 1): #remove
+            random_item = random.choice(child.items)
+            child.items.remove(random_item)
+        else: #add
+            random_item = random.choice(available_items)
+            child.items.append(random_item)
+
+        return child
+
 
 class KnapsackAlgorithm():
 
@@ -140,11 +163,12 @@ class KnapsackAlgorithm():
         generation.InitializeStartPopulation(self.populationSize, self.itemsData)
         bestSolution = generation.ReturnBestFitted()
         for i in range(self.numberOfGenerations):
-            #selekcja
-            #krzyżówka
-            #zwroc najlepszego kandydata z populacji
-            print(f"Generation {i} best solution: ")
+            generation = Selection.RouletteSelection(generation)
+            generation = Crossover.CreateNewPopulation(generation, self.populationSize)
+
+            print(f"Generation {i+1} best solution: ")
             PrintItems(generation.ReturnBestFitted().items)
+
             if(generation.ReturnBestFitted().fitness > bestSolution.fitness):
                 bestSolution = generation.ReturnBestFitted()
 
@@ -170,16 +194,19 @@ def ReturnListOfItems(itemsRawData = [], numberOfItems = int()):
         return listOfItems
 
 def PrintItems(items):
+    totalWeight = 0
+    totalValue = 0
     for i in range(len(items)):
         print(items[i].weight, items[i].value)
+        totalWeight += items[i].weight
+        totalValue += items[i].value
+    print("Total Weight: ", totalWeight, "Total Value: ", totalValue)
+    
 
 itemsRawData = [[55,95],[10,4],[47,60],[5,32],[4,23],[50,72],[8,80],[61,62],[85,65],[87,46]] #to pozniej bedzie importowane z pliku, na razie dane testowe
 itemsData = ReturnListOfItems(itemsRawData, 10) #przeksztalcone dane z powyżej na liste typu Item
 
-knapsackAlgorithm = KnapsackAlgorithm(itemsData,10,1)
+knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10)
 winningItems = knapsackAlgorithm.solve().items
-
-# print("global best solution:")
-# PrintItems(winningItems)
-#test twojej matki
-#halo git
+print("global best solution:")
+PrintItems(winningItems)
