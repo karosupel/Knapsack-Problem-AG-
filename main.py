@@ -88,6 +88,45 @@ class Selection():
 
         return new_population
 
+class Crossover():
+    def __init__(self):
+        pass
+
+    @staticmethod
+    def CreateNewPopulation(population, population_size: int):
+        parents = population.candidates
+        new_population = Population()
+
+        if population_size > 0 and not parents:
+            raise ValueError("Nie można tworzyć potomstwa z pustej populacji")
+
+        while len(new_population.candidates) < population_size:
+            parent1, parent2 = random.choices(parents, k=2)
+            child = Crossover.MakeChildren(parent1, parent2)
+            child.CalculateFitness()
+            new_population.AddToPopulation(child)
+
+        return new_population
+
+    @staticmethod
+    def MakeChildren(parent1, parent2):
+        child = Candidate()
+
+        items = parent1.items + [
+            item for item in parent2.items
+            if item not in parent1.items
+        ] #wszystkie możliwe itemy dla tego dziecka
+
+        for item in items:
+            present_in_parent1 = item in parent1.items
+            present_in_parent2 = item in parent2.items
+
+            if random.choice((present_in_parent1, present_in_parent2)):
+                child.items.append(item)
+
+        return child
+
+
 class KnapsackAlgorithm():
 
     def __init__(self, itemsData, populationSize: int, numberOfGenerations: int):
