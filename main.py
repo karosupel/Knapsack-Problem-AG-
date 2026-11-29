@@ -55,6 +55,39 @@ class Candidate():
             self.fitness = totalValue #tutaj zaimplementowac logike przypisywania wartosci na zasadzie value
         
 
+class Selection():
+    def __init__(self):
+        pass
+
+    def Selection(typeOfSelection):
+        match typeOfSelection:
+            #roulette
+            case 1: print("roulette")
+            case 2: print("inna")
+            case 3: print("jeszcze inna")
+            case _: print("defaultowa")
+
+    @staticmethod
+    def RouletteSelection(population):
+        candidates = population.candidates
+        new_population = Population()
+        total_fitnesses = 0
+
+        for candidate in candidates:
+            candidate.CalculateFitness()
+            total_fitnesses += candidate.fitness #calculate total fitness
+
+        if total_fitnesses == 0:
+            selected = random.choices(candidates, k=len(candidates))
+        else:
+            weights = [candidate.fitness / total_fitnesses for candidate in candidates]
+            selected = random.choices(candidates, weights=weights,k=len(candidates))
+
+        for candidate in selected:
+            new_population.AddToPopulation(candidate)
+
+        return new_population
+
 class KnapsackAlgorithm():
 
     def __init__(self, itemsData, populationSize: int, numberOfGenerations: int):
