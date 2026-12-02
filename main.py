@@ -34,7 +34,7 @@ class Population():
             if(candidate.fitness > bestFitted.fitness):
                 bestFitted = candidate
         return bestFitted
-
+ 
 
 class Candidate():
 
