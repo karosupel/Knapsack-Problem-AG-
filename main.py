@@ -245,3 +245,11 @@ knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10)
 winningItems = knapsackAlgorithm.solve().items
 print("global best solution:")
 PrintItems(winningItems)
+
+#TO DO:
+#1. implement tornament selection
+#2. implement krzyżowanie dwupunktowe cokolwiek to jest
+#3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji)
+#4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic
+#5. dorób wykresy zgodnie z zadaniem
+#6. napisz sprawozdanie
