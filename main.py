@@ -91,6 +91,23 @@ class Selection():
 
         return new_population
 
+    @staticmethod
+    def RankingSelection(population):
+        candidates = population.candidates
+        new_population = Population()
+
+        sorted_candidates = sorted(candidates,key=lambda candidate: candidate.fitness,reverse=True)
+        population_size = len(sorted_candidates)
+
+        ranks = list(range(population_size, 0, -1)) #rangi tyle ile jest kandydatow od najwyzej do najmniejszej
+
+        selected = random.choices(sorted_candidates,weights=ranks,k=population_size)
+
+        for candidate in selected:
+            new_population.AddToPopulation(candidate)
+
+        return new_population
+
 class Crossover():
     def __init__(self):
         pass
