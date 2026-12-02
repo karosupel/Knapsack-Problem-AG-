@@ -169,13 +169,14 @@ class KnapsackAlgorithm():
             generation = Selection.RouletteSelection(generation)
             generation = Crossover.CreateNewPopulation(generation, self.populationSize)
 
-            print(f"Generation {i+1} best solution: ")
-            PrintItems(generation.ReturnBestFitted().items)
+            #for testing:
+            # print(f"Generation {i+1} best solution: ")
+            # PrintItems(generation.ReturnBestFitted().items)
 
             if(generation.ReturnBestFitted().fitness > bestSolution.fitness):
+                print(f"Found in {i+1}generations")
                 bestSolution = generation.ReturnBestFitted()
 
-        print("Found in " + str(self.numberOfGenerations) + "generations")
         return bestSolution
 
 class Item():
