@@ -1,6 +1,9 @@
 import math
 import random
 
+numberOfItems = 0
+maxWeight = 0
+
 class Population():
 
     def __init__(self):
@@ -49,7 +52,7 @@ class Candidate():
             totalValue += item.value
             totalWeight += item.weight
         
-        if(totalWeight > 269): #podmienic na wartosc plecaka !!!
+        if(totalWeight > maxWeight): 
             self.fitness = 0
         else:
             self.fitness = totalValue #tutaj zaimplementowac logike przypisywania wartosci na zasadzie value
@@ -177,9 +180,9 @@ class KnapsackAlgorithm():
 
 class Item():
 
-    def __init__(self, weight, value):
-        self.weight = weight
+    def __init__(self, value, weight):
         self.value = value
+        self.weight = weight
         return
 
 
@@ -197,14 +200,28 @@ def PrintItems(items):
     totalWeight = 0
     totalValue = 0
     for i in range(len(items)):
-        print(items[i].weight, items[i].value)
+        print(items[i].value, items[i].weight)
         totalWeight += items[i].weight
         totalValue += items[i].value
-    print("Total Weight: ", totalWeight, "Total Value: ", totalValue)
-    
+    print("Total Value: ", totalValue, "Total Weight: ", totalWeight)
 
-itemsRawData = [[55,95],[10,4],[47,60],[5,32],[4,23],[50,72],[8,80],[61,62],[85,65],[87,46]] #to pozniej bedzie importowane z pliku, na razie dane testowe
-itemsData = ReturnListOfItems(itemsRawData, 10) #przeksztalcone dane z powyżej na liste typu Item
+def ImportDataFromFile(filePath):
+    itemsRawData = []
+    with open(filePath, 'r') as file:
+        numberOfItems, maxWeight = map(int, file.readline().strip().split())
+        for _ in range(numberOfItems):
+            line = file.readline()
+
+            if not line.strip():
+                break
+
+            value, weight = map(int, line.strip().split())
+            itemsRawData.append([value, weight])
+    items = ReturnListOfItems(itemsRawData, numberOfItems=numberOfItems)
+    return items, maxWeight, numberOfItems
+
+    
+itemsData, maxWeight, numberOfItems = ImportDataFromFile(r"C:\Users\karos\Desktop\cw_studia\Algorytmy Genetyczne\Knapsack Problem (AG)\dane AG\dane AG\low-dimensional\f1_l-d_kp_10_269")
 
 knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10)
 winningItems = knapsackAlgorithm.solve().items
