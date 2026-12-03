@@ -1,7 +1,38 @@
 from enum import Enum
 import math
 import random
+from pathlib import Path
 import matplotlib.pyplot as plt
+
+
+def DrawChart(results, datasetName, optimum):
+
+    plt.figure(figsize=(10, 6))
+
+    for label, fitness_history in results.items():
+
+        plt.plot(
+            range(len(fitness_history)),
+            fitness_history,
+            label=label
+        )
+
+    plt.axhline(
+        y=optimum,
+        color='red',
+        linestyle='--',
+        label='Known optimum'
+    )
+
+    plt.xlabel("Generation")
+    plt.ylabel("Best fitness")
+    plt.title(f"Genetic Algorithm - {datasetName}")
+
+    plt.legend()
+    plt.grid(True)
+
+    plt.savefig(f"{datasetName}.png", dpi=300)
+    plt.show()
 
 numberOfItems = 0
 maxWeight = 0
@@ -257,7 +288,7 @@ class KnapsackAlgorithm():
                 print(f"Found in {i+1}generations")
                 bestSolution = generation.ReturnBestFitted()
 
-        fitnessHistory.append(bestSolution.fitness)
+            fitnessHistory.append(bestSolution.fitness)
 
         return bestSolution, fitnessHistory
 
@@ -302,6 +333,14 @@ def ImportDataFromFile(filePath):
             itemsRawData.append([value, weight])
     items = ReturnListOfItems(itemsRawData, numberOfItems=numberOfItems)
     return items, maxWeight, numberOfItems
+
+def ImportOptimum(filePath):
+    with open(filePath, 'r') as file:
+        line = file.readline()
+        if not line.strip():
+            raise ValueError("Optimum file is empty.")
+        optimum = int(line.strip())
+    return optimum
 
 def ReadInteger(prompt, minimum):
     while True:
@@ -393,9 +432,71 @@ def RunMenu():
         print("Global best solution:")
         PrintItems(winningItems)
 
+def RunPredefinedConfigurations():
+    global itemsData, maxWeight, numberOfItems
 
+    filePath = input("Choose path to data file (type Q to quit): ").strip()
+    if filePath.upper() == "Q":
+        exit()
+    try:
+        loadedItems, loadedMaxWeight, loadedNumberOfItems = ImportDataFromFile(filePath)
+    except (OSError, ValueError, IndexError) as error:
+        print(f"Could not read data file: {error}")
+        exit()
+
+    if not loadedItems:
+        print("No items found in the file. Please check the file format and try again.")
+        exit()
+
+    itemsData = loadedItems
+    maxWeight = loadedMaxWeight
+    numberOfItems = loadedNumberOfItems
+
+    optimumPath = input("Choose path to optimum file (type Q to quit): ").strip()
+    if optimumPath.upper() == "Q":
+        exit()
+    try:
+        OPTIMUM = ImportOptimum(optimumPath)
+    except (OSError, ValueError) as error:
+        print(f"Could not read optimum file: {error}")
+        exit()
+
+    results = {}
+
+    configurations = [
+        (0.01, 0.6),
+        (0.05, 0.8),
+        (0.10, 1.0)
+    ]
+
+    for mutation, crossover in configurations:
+
+        knapsackAlgorithm = KnapsackAlgorithm(
+            itemsData=itemsData,
+            populationSize=100,
+            numberOfGenerations=200,
+            typeOfSelection=SelectionType.ROULETTE,
+            crossoverType=CrossoverType.ONE_POINT,
+            mutationParameter=mutation,
+            crossoverParameter=crossover
+        )
+
+        bestSolution, history = knapsackAlgorithm.solve()
+
+        label = f"Mutation={mutation}, Crossover={crossover}"
+
+        results[label] = history
+
+    DrawChart(
+        results,
+        datasetName=Path(filePath).stem,
+        optimum=OPTIMUM
+    )
+
+#commented out for documentation. if you want to run the program yourself, uncomment the following lines and comment the first one
 if __name__ == "__main__":
-    RunMenu()
+    RunPredefinedConfigurations()
+#     RunMenu()
 
 #TO DO:
 #1. implement tornament selection - check
