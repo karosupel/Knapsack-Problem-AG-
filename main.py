@@ -137,7 +137,7 @@ class Crossover():
         pass
 
     @staticmethod
-    def CreateNewPopulation(population, population_size: int):
+    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, mutationParameter: float):
         parents = population.candidates
         new_population = Population()
 
@@ -146,12 +146,19 @@ class Crossover():
 
         while len(new_population.candidates) < population_size:
             parent1, parent2 = random.choices(parents, k=2)
-            child = Crossover.CrossoverOnePoint(parent1, parent2)
-            child = Crossover.Mutate(child)
+            child = Crossover.Crossover(parent1, parent2, crossover_type=crossoverType)
+            child = Crossover.Mutate(child, mutationParameter=mutationParameter)
             child.CalculateFitness()
             new_population.AddToPopulation(child)
 
         return new_population
+
+    @staticmethod
+    def Crossover(parent1, parent2, crossover_type: CrossoverType):
+        match crossover_type:
+            case CrossoverType.ONE_POINT: return Crossover.CrossoverOnePoint(parent1, parent2)
+            case CrossoverType.TWO_POINT: return Crossover.CrossoverTwoPoint(parent1, parent2)
+            case _: return Crossover.CrossoverOnePoint(parent1, parent2) #default jakby ktoś nie podał parametru
 
     @staticmethod
     def CrossoverOnePoint(parent1, parent2):
@@ -163,6 +170,31 @@ class Crossover():
         ] + [
             item for item in itemsData[crossover_point:]
             if item in parent2.items
+        ]
+
+        #sprawdzam tutaj czy nie ma duplikatów:
+        child.items = [
+            item for index, item in enumerate(child.items)
+            if item not in child.items[:index]
+        ]
+
+        return child
+
+    @staticmethod
+    def CrossoverTwoPoint(parent1, parent2):
+        child = Candidate()
+        crossover_point1 = random.randint(0, len(itemsData) - 1)
+        crossover_point2 = random.randint(crossover_point1 + 1, len(itemsData))
+
+        child.items = [
+            item for item in itemsData[:crossover_point1]
+            if item in parent1.items
+        ] + [
+            item for item in itemsData[crossover_point1:crossover_point2]
+            if item in parent2.items
+        ] + [
+            item for item in itemsData[crossover_point2:]
+            if item in parent1.items
         ]
 
         #sprawdzam tutaj czy nie ma duplikatów:
@@ -198,11 +230,13 @@ class Crossover():
 
 class KnapsackAlgorithm():
 
-    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType):
+    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType, crossoverType:CrossoverType, mutationParameter:float):
         self.itemsData = itemsData
         self.populationSize = populationSize
         self.numberOfGenerations = numberOfGenerations
         self.typeOfSelection = typeOfSelection
+        self.crossoverType = crossoverType
+        self.mutationParameter = mutationParameter
         return
 
     def solve(self):
@@ -211,7 +245,7 @@ class KnapsackAlgorithm():
         bestSolution = generation.ReturnBestFitted()
         for i in range(self.numberOfGenerations):
             generation = Selection.Selection(typeOfSelection=self.typeOfSelection, population=generation)
-            generation = Crossover.CreateNewPopulation(generation, self.populationSize)
+            generation = Crossover.CreateNewPopulation(generation, self.populationSize, self.crossoverType, self.mutationParameter)
 
             #for testing:
             # print(f"Generation {i+1} best solution: ")
@@ -265,18 +299,102 @@ def ImportDataFromFile(filePath):
     items = ReturnListOfItems(itemsRawData, numberOfItems=numberOfItems)
     return items, maxWeight, numberOfItems
 
-    
-itemsData, maxWeight, numberOfItems = ImportDataFromFile(r"C:\Users\karos\OneDrive\Dokumenty\GitHub\Knapsack-Problem-AG-\dane AG\dane AG\low-dimensional\f1_l-d_kp_10_269")
+def ReadInteger(prompt, minimum):
+    while True:
+        try:
+            value = int(input(prompt))
+        except ValueError:
+            print("Please enter a whole number.")
+            continue
 
-knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10, SelectionType.TOURNAMENT)
-winningItems = knapsackAlgorithm.solve().items
-print("global best solution:")
-PrintItems(winningItems)
+        if value < minimum:
+            print(f"Please enter a number greater than or equal to {minimum}.")
+            continue
+
+        return value
+
+
+def ReadChoice(prompt, choices):
+    while True:
+        choice = ReadInteger(prompt, 1)
+        if choice in choices:
+            return choice
+        print(f"Please choose one of: {', '.join(str(value) for value in choices)}.")
+
+
+def ReadProbability(prompt):
+    while True:
+        try:
+            value = float(input(prompt))
+        except ValueError:
+            print("Please enter a number between 0 and 1.")
+            continue
+
+        if not math.isfinite(value) or not 0 <= value <= 1:
+            print("Please enter a number between 0 and 1.")
+            continue
+
+        return value
+
+
+def RunMenu():
+    global itemsData, maxWeight, numberOfItems
+
+    while True:
+        filePath = input("Choose path to data file (type Q to quit): ").strip()
+        if filePath.upper() == "Q":
+            return
+
+        try:
+            loadedItems, loadedMaxWeight, loadedNumberOfItems = ImportDataFromFile(filePath)
+        except (OSError, ValueError, IndexError) as error:
+            print(f"Could not read data file: {error}")
+            continue
+
+        if not loadedItems:
+            print("No items found in the file. Please check the file format and try again.")
+            continue
+
+        populationSize = ReadInteger("Choose population size: ", 1)
+        numberOfGenerations = ReadInteger("Choose number of generations: ", 0)
+        mutationParameter = ReadProbability("Choose mutation parameter (0-1): ")
+        selectionChoice = ReadChoice(
+            "Choose selection type (1 - ROULETTE, 2 - RANKING, 3 - TOURNAMENT): ",
+            (1, 2, 3),
+        )
+        if selectionChoice == SelectionType.TOURNAMENT.value and populationSize < 3:
+            print("Tournament selection requires a population size of at least 3.")
+            populationSize = ReadInteger("Choose population size: ", 3)
+
+        crossoverChoice = ReadChoice(
+            "Choose crossover type (1 - ONE_POINT, 2 - TWO_POINT): ",
+            (1, 2),
+        )
+
+        itemsData = loadedItems
+        maxWeight = loadedMaxWeight
+        numberOfItems = loadedNumberOfItems
+
+        knapsackAlgorithm = KnapsackAlgorithm(
+            itemsData,
+            populationSize,
+            numberOfGenerations,
+            SelectionType(selectionChoice),
+            CrossoverType(crossoverChoice),
+            mutationParameter,
+        )
+        winningItems = knapsackAlgorithm.solve().items
+        print("Global best solution:")
+        PrintItems(winningItems)
+
+
+if __name__ == "__main__":
+    RunMenu()
 
 #TO DO:
 #1. implement tornament selection - check
-#2. implement krzyżowanie dwupunktowe cokolwiek to jest
-#3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji)
+#2. implement krzyżowanie dwupunktowe cokolwiek to jest - check
+#3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji) - check
 #4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic
 #5. dorób wykresy zgodnie z zadaniem
 #6. napisz sprawozdanie
