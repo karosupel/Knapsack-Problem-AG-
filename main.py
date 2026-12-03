@@ -1,8 +1,18 @@
+from enum import Enum
 import math
 import random
 
 numberOfItems = 0
 maxWeight = 0
+
+class SelectionType(Enum):
+    ROULETTE = 1
+    RANKING = 2
+    TOURNAMENT = 3
+
+class CrossoverType(Enum):
+    ONE_POINT = 1
+    TWO_POINT = 2
 
 class Population():
 
@@ -62,13 +72,14 @@ class Selection():
     def __init__(self):
         pass
 
-    def Selection(typeOfSelection):
+    @staticmethod
+    def Selection(typeOfSelection:SelectionType, population:Population):
         match typeOfSelection:
             #roulette
-            case 1: print("roulette")
-            case 2: print("inna")
-            case 3: print("jeszcze inna")
-            case _: print("defaultowa")
+            case SelectionType.ROULETTE: return Selection.RouletteSelection(population=population)
+            case SelectionType.RANKING: return Selection.RankingSelection(population=population)
+            case SelectionType.TOURNAMENT: return Selection.TournamentSelection(population=population)
+            case _: return Selection.RouletteSelection(population=population) #default jakby ktoś nie podał parametru
 
     @staticmethod
     def RouletteSelection(population):
@@ -105,6 +116,19 @@ class Selection():
 
         for candidate in selected:
             new_population.AddToPopulation(candidate)
+
+        return new_population
+
+
+    @staticmethod
+    def TournamentSelection(population, tournament_size=3):
+        candidates = population.candidates
+        new_population = Population()
+
+        while len(new_population.candidates) < len(candidates):
+            tournament_candidates = random.sample(candidates, tournament_size)
+            best_candidate = max(tournament_candidates, key=lambda candidate: candidate.fitness)
+            new_population.AddToPopulation(best_candidate)
 
         return new_population
 
@@ -174,10 +198,11 @@ class Crossover():
 
 class KnapsackAlgorithm():
 
-    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int):
+    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType):
         self.itemsData = itemsData
         self.populationSize = populationSize
         self.numberOfGenerations = numberOfGenerations
+        self.typeOfSelection = typeOfSelection
         return
 
     def solve(self):
@@ -185,7 +210,7 @@ class KnapsackAlgorithm():
         generation.InitializeStartPopulation(self.populationSize, self.itemsData)
         bestSolution = generation.ReturnBestFitted()
         for i in range(self.numberOfGenerations):
-            generation = Selection.RouletteSelection(generation)
+            generation = Selection.Selection(typeOfSelection=self.typeOfSelection, population=generation)
             generation = Crossover.CreateNewPopulation(generation, self.populationSize)
 
             #for testing:
@@ -243,13 +268,13 @@ def ImportDataFromFile(filePath):
     
 itemsData, maxWeight, numberOfItems = ImportDataFromFile(r"C:\Users\karos\OneDrive\Dokumenty\GitHub\Knapsack-Problem-AG-\dane AG\dane AG\low-dimensional\f1_l-d_kp_10_269")
 
-knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10)
+knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10, SelectionType.TOURNAMENT)
 winningItems = knapsackAlgorithm.solve().items
 print("global best solution:")
 PrintItems(winningItems)
 
 #TO DO:
-#1. implement tornament selection
+#1. implement tornament selection - check
 #2. implement krzyżowanie dwupunktowe cokolwiek to jest
 #3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji)
 #4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic
