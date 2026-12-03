@@ -1,6 +1,7 @@
 from enum import Enum
 import math
 import random
+import matplotlib.pyplot as plt
 
 numberOfItems = 0
 maxWeight = 0
@@ -137,7 +138,7 @@ class Crossover():
         pass
 
     @staticmethod
-    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, mutationParameter: float):
+    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, crossoverParameter: float,mutationParameter: float):
         parents = population.candidates
         new_population = Population()
 
@@ -146,7 +147,15 @@ class Crossover():
 
         while len(new_population.candidates) < population_size:
             parent1, parent2 = random.choices(parents, k=2)
-            child = Crossover.Crossover(parent1, parent2, crossover_type=crossoverType)
+
+            if random.random() < crossoverParameter:
+                child = Crossover.Crossover(
+                    parent1, parent2, crossover_type=crossoverType
+                )
+            else:
+                child = Candidate()
+                child.items = parent1.items.copy()
+
             child = Crossover.Mutate(child, mutationParameter=mutationParameter)
             child.CalculateFitness()
             new_population.AddToPopulation(child)
@@ -206,36 +215,28 @@ class Crossover():
         return child
 
     @staticmethod
-    def Mutate(child, mutationParameter = 0.3):
-        #decide if to mutate depending on mutation parameter
-        if (random.random() < mutationParameter):
-            #nie mutuj
-            return child
+    def Mutate(child, mutationParameter=0.1):
 
-        available_items = [
-        item for item in itemsData
-        if item not in child.items
-        ]
+        for item in itemsData:
+            if random.random() < mutationParameter:
 
-        #decide how to mutate (remove/add item)
-        if (random.random() < 0.5 and len(child.items) > 1): #remove
-            random_item = random.choice(child.items)
-            child.items.remove(random_item)
-        else: #add
-            random_item = random.choice(available_items)
-            child.items.append(random_item)
+                if item in child.items:
+                    child.items.remove(item)
+                else:
+                    child.items.append(item)
 
         return child
 
 
 class KnapsackAlgorithm():
 
-    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType, crossoverType:CrossoverType, mutationParameter:float):
+    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType, crossoverType:CrossoverType, crossoverParameter: float,mutationParameter:float):
         self.itemsData = itemsData
         self.populationSize = populationSize
         self.numberOfGenerations = numberOfGenerations
         self.typeOfSelection = typeOfSelection
         self.crossoverType = crossoverType
+        self.crossoverParameter = crossoverParameter
         self.mutationParameter = mutationParameter
         return
 
@@ -243,9 +244,10 @@ class KnapsackAlgorithm():
         generation = Population()
         generation.InitializeStartPopulation(self.populationSize, self.itemsData)
         bestSolution = generation.ReturnBestFitted()
+        fitnessHistory = [bestSolution.fitness]
         for i in range(self.numberOfGenerations):
             generation = Selection.Selection(typeOfSelection=self.typeOfSelection, population=generation)
-            generation = Crossover.CreateNewPopulation(generation, self.populationSize, self.crossoverType, self.mutationParameter)
+            generation = Crossover.CreateNewPopulation(generation, self.populationSize, self.crossoverType, self.crossoverParameter, self.mutationParameter)
 
             #for testing:
             # print(f"Generation {i+1} best solution: ")
@@ -255,7 +257,9 @@ class KnapsackAlgorithm():
                 print(f"Found in {i+1}generations")
                 bestSolution = generation.ReturnBestFitted()
 
-        return bestSolution
+        fitnessHistory.append(bestSolution.fitness)
+
+        return bestSolution, fitnessHistory
 
 class Item():
 
@@ -357,6 +361,7 @@ def RunMenu():
 
         populationSize = ReadInteger("Choose population size: ", 1)
         numberOfGenerations = ReadInteger("Choose number of generations: ", 0)
+        crossoverParameter = ReadProbability("Choose crossover parameter (0-1): ")
         mutationParameter = ReadProbability("Choose mutation parameter (0-1): ")
         selectionChoice = ReadChoice(
             "Choose selection type (1 - ROULETTE, 2 - RANKING, 3 - TOURNAMENT): ",
@@ -381,6 +386,7 @@ def RunMenu():
             numberOfGenerations,
             SelectionType(selectionChoice),
             CrossoverType(crossoverChoice),
+            crossoverParameter,
             mutationParameter,
         )
         winningItems = knapsackAlgorithm.solve().items
@@ -395,6 +401,6 @@ if __name__ == "__main__":
 #1. implement tornament selection - check
 #2. implement krzyżowanie dwupunktowe cokolwiek to jest - check
 #3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji) - check
-#4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic
+#4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic - check
 #5. dorób wykresy zgodnie z zadaniem
 #6. napisz sprawozdanie
