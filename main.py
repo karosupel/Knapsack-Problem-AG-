@@ -515,10 +515,3 @@ if __name__ == "__main__":
     RunPredefinedConfigurations()
 #     RunMenu()
 
-#TO DO:
-#1. implement tornament selection - check
-#2. implement krzyżowanie dwupunktowe cokolwiek to jest - check
-#3. customize parameters of the algorithm (wybor selekcji, wybor krzyzowania, wybor wspolczynnika mutacji) - check
-#4. zrob menu dla uzytkownika, aby mogl sb te parametry ustawic - check
-#5. dorób wykresy zgodnie z zadaniem
-#6. napisz sprawozdanie
