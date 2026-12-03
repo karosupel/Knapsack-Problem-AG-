@@ -61,6 +61,7 @@ class Population():
                 if random.random() < 0.5:
                     candidate.items.append(item)
 
+            candidate.RepairWeightConstraint()
             candidate.CalculateFitness()
             self.candidates.append(candidate)
 
@@ -84,6 +85,21 @@ class Candidate():
         self.fitness = int()
         self.items = []
         pass
+
+    def RepairWeightConstraint(self):
+        totalWeight = sum(item.weight for item in self.items)
+
+        while totalWeight > maxWeight:
+            removableItems = [item for item in self.items if item.weight > 0]
+            if not removableItems:
+                raise ValueError("Cannot repair candidate to fit the weight limit")
+
+            itemToRemove = min(
+                removableItems,
+                key=lambda item: item.value / item.weight,
+            )
+            self.items.remove(itemToRemove)
+            totalWeight -= itemToRemove.weight
 
     def CalculateFitness(self):
 
@@ -188,6 +204,7 @@ class Crossover():
                 child.items = parent1.items.copy()
 
             child = Crossover.Mutate(child, mutationParameter=mutationParameter)
+            child.RepairWeightConstraint()
             child.CalculateFitness()
             new_population.AddToPopulation(child)
 
@@ -473,8 +490,8 @@ def RunPredefinedConfigurations():
 
         knapsackAlgorithm = KnapsackAlgorithm(
             itemsData=itemsData,
-            populationSize=100,
-            numberOfGenerations=200,
+            populationSize=300,
+            numberOfGenerations=600,
             typeOfSelection=SelectionType.ROULETTE,
             crossoverType=CrossoverType.ONE_POINT,
             mutationParameter=mutation,
