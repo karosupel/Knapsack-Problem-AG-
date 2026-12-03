@@ -122,7 +122,7 @@ class Crossover():
 
         while len(new_population.candidates) < population_size:
             parent1, parent2 = random.choices(parents, k=2)
-            child = Crossover.MakeChildren(parent1, parent2)
+            child = Crossover.CrossoverOnePoint(parent1, parent2)
             child = Crossover.Mutate(child)
             child.CalculateFitness()
             new_population.AddToPopulation(child)
@@ -130,20 +130,22 @@ class Crossover():
         return new_population
 
     @staticmethod
-    def MakeChildren(parent1, parent2):
+    def CrossoverOnePoint(parent1, parent2):
         child = Candidate()
+        crossover_point = random.randint(0, len(itemsData))
+        child.items = [
+            item for item in itemsData[:crossover_point]
+            if item in parent1.items
+        ] + [
+            item for item in itemsData[crossover_point:]
+            if item in parent2.items
+        ]
 
-        items = parent1.items + [
-            item for item in parent2.items
-            if item not in parent1.items
-        ] #wszystkie możliwe itemy dla tego dziecka
-
-        for item in items:
-            present_in_parent1 = item in parent1.items
-            present_in_parent2 = item in parent2.items
-
-            if random.choice((present_in_parent1, present_in_parent2)):
-                child.items.append(item)
+        #sprawdzam tutaj czy nie ma duplikatów:
+        child.items = [
+            item for index, item in enumerate(child.items)
+            if item not in child.items[:index]
+        ]
 
         return child
 
@@ -239,7 +241,7 @@ def ImportDataFromFile(filePath):
     return items, maxWeight, numberOfItems
 
     
-itemsData, maxWeight, numberOfItems = ImportDataFromFile(r"C:\Users\karos\Desktop\cw_studia\Algorytmy Genetyczne\Knapsack Problem (AG)\dane AG\dane AG\low-dimensional\f1_l-d_kp_10_269")
+itemsData, maxWeight, numberOfItems = ImportDataFromFile(r"C:\Users\karos\OneDrive\Dokumenty\GitHub\Knapsack-Problem-AG-\dane AG\dane AG\low-dimensional\f1_l-d_kp_10_269")
 
 knapsackAlgorithm = KnapsackAlgorithm(itemsData,30,10)
 winningItems = knapsackAlgorithm.solve().items
