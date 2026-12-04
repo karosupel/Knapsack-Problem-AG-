@@ -302,6 +302,8 @@ class KnapsackAlgorithm():
 
             fitnessHistory.append(bestSolution.fitness)
 
+        print(f"Best solution found: ")
+        PrintItems(bestSolution.items)
         return bestSolution, fitnessHistory
 
 class Item():
@@ -440,9 +442,7 @@ def RunMenu():
             crossoverParameter,
             mutationParameter,
         )
-        winningItems = knapsackAlgorithm.solve().items
-        print("Global best solution:")
-        PrintItems(winningItems)
+        winningItems, fitnessHistory = knapsackAlgorithm.solve()
 
 
 if __name__ == "__main__":
