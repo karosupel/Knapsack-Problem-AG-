@@ -82,7 +82,7 @@ class Candidate():
         if(totalWeight > maxWeight): 
             self.fitness = 0
         else:
-            self.fitness = totalValue #tutaj zaimplementowac logike przypisywania wartosci na zasadzie value
+            self.fitness = totalValue
         
 
 class Selection():
@@ -93,10 +93,14 @@ class Selection():
     def Selection(typeOfSelection:SelectionType, population:Population):
         match typeOfSelection:
             #roulette
-            case SelectionType.ROULETTE: return Selection.RouletteSelection(population=population)
-            case SelectionType.RANKING: return Selection.RankingSelection(population=population)
-            case SelectionType.TOURNAMENT: return Selection.TournamentSelection(population=population)
-            case _: return Selection.RouletteSelection(population=population) #default jakby ktoś nie podał parametru
+            case SelectionType.ROULETTE:
+                return Selection.RouletteSelection(population=population)
+            case SelectionType.RANKING: 
+                return Selection.RankingSelection(population=population)
+            case SelectionType.TOURNAMENT: 
+                return Selection.TournamentSelection(population=population)
+            case _: 
+                return Selection.RouletteSelection(population=population) #default jakby ktoś nie podał parametru
 
     @staticmethod
     def RouletteSelection(population):
@@ -124,7 +128,8 @@ class Selection():
         candidates = population.candidates
         new_population = Population()
 
-        sorted_candidates = sorted(candidates,key=lambda candidate: candidate.fitness,reverse=True)
+        sorted_candidates = sorted(
+            candidates,key=lambda candidate: candidate.fitness,reverse=True)
         population_size = len(sorted_candidates)
 
         ranks = list(range(population_size, 0, -1)) #rangi tyle ile jest kandydatow od najwyzej do najmniejszej
@@ -144,7 +149,8 @@ class Selection():
 
         while len(new_population.candidates) < len(candidates):
             tournament_candidates = random.sample(candidates, tournament_size)
-            best_candidate = max(tournament_candidates, key=lambda candidate: candidate.fitness)
+            best_candidate = max(
+                tournament_candidates, key=lambda candidate: candidate.fitness)
             new_population.AddToPopulation(best_candidate)
 
         return new_population
@@ -154,7 +160,10 @@ class Crossover():
         pass
 
     @staticmethod
-    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, crossoverParameter: float, mutationParameter: float, itemsData):
+    def CreateNewPopulation(
+        population, population_size: int, crossoverType: CrossoverType, 
+        crossoverParameter: float, mutationParameter: float, itemsData):
+
         parents = population.candidates
         new_population = Population()
 
@@ -172,7 +181,8 @@ class Crossover():
                 child = Candidate()
                 child.items = parent1.items.copy()
 
-            child = Crossover.Mutate(child, itemsData=itemsData, mutationParameter=mutationParameter)
+            child = Crossover.Mutate(
+                child, itemsData=itemsData, mutationParameter=mutationParameter)
             child.RepairWeightConstraint()
             child.CalculateFitness()
             new_population.AddToPopulation(child)
@@ -182,9 +192,12 @@ class Crossover():
     @staticmethod
     def Crossover(parent1, parent2, crossover_type: CrossoverType, itemsData):
         match crossover_type:
-            case CrossoverType.ONE_POINT: return Crossover.CrossoverOnePoint(parent1, parent2, itemsData)
-            case CrossoverType.TWO_POINT: return Crossover.CrossoverTwoPoint(parent1, parent2, itemsData)
-            case _: return Crossover.CrossoverOnePoint(parent1, parent2, itemsData) #default jakby ktoś nie podał parametru
+            case CrossoverType.ONE_POINT: 
+                return Crossover.CrossoverOnePoint(parent1, parent2, itemsData)
+            case CrossoverType.TWO_POINT: 
+                return Crossover.CrossoverTwoPoint(parent1, parent2, itemsData)
+            case _: 
+                return Crossover.CrossoverOnePoint(parent1, parent2, itemsData) #default jakby ktoś nie podał parametru
 
     @staticmethod
     def CrossoverOnePoint(parent1, parent2, itemsData):
@@ -247,7 +260,12 @@ class Crossover():
 
 class KnapsackAlgorithm():
 
-    def __init__(self, itemsData, populationSize: int, numberOfGenerations: int, typeOfSelection:SelectionType, crossoverType:CrossoverType, crossoverParameter: float,mutationParameter:float):
+    def __init__(
+            self, itemsData, populationSize: int, numberOfGenerations: int, 
+            typeOfSelection:SelectionType, crossoverType:CrossoverType, 
+            crossoverParameter: float,mutationParameter:float
+            ):
+        
         self.itemsData = itemsData
         self.populationSize = populationSize
         self.numberOfGenerations = numberOfGenerations
@@ -263,7 +281,8 @@ class KnapsackAlgorithm():
         bestSolution = generation.ReturnBestFitted()
         fitnessHistory = [bestSolution.fitness]
         for i in range(self.numberOfGenerations):
-            generation = Selection.Selection(typeOfSelection=self.typeOfSelection, population=generation)
+            generation = Selection.Selection(
+                typeOfSelection=self.typeOfSelection, population=generation)
             generation = Crossover.CreateNewPopulation(
                 generation,
                 self.populationSize,
