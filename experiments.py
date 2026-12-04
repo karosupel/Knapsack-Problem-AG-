@@ -63,29 +63,29 @@ def RunPredefinedConfigurations():
 
     results = {}
 
-    configurations = [app.CrossoverType.ONE_POINT, app.CrossoverType.TWO_POINT]
+    configurations = [app.SelectionType.ROULETTE, app.SelectionType.RANKING, app.SelectionType.TOURNAMENT]
 
-    for crossover in configurations:
+    for selection in configurations:
 
         knapsackAlgorithm = app.KnapsackAlgorithm(
             itemsData=itemsData,
             populationSize=300,
             numberOfGenerations=600,
-            typeOfSelection=app.SelectionType.ROULETTE,
-            crossoverType=app.CrossoverType.TWO_POINT,
+            typeOfSelection=selection,
+            crossoverType=app.CrossoverType.ONE_POINT,
             mutationParameter=0.05,
             crossoverParameter=0.8
         )
 
         bestSolution, history = knapsackAlgorithm.solve()
 
-        label = f"Crossover {crossover.name}"
+        label = f"Selection {selection.name}"
 
         results[label] = history
 
     DrawChart(
         results,
-        datasetName=Path(filePath + "crossover_types").stem,
+        datasetName=Path(filePath + "selection_types").stem,
         optimum=OPTIMUM
     )
 
