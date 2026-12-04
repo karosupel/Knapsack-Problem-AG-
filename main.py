@@ -1,38 +1,7 @@
 from enum import Enum
 import math
 import random
-from pathlib import Path
-import matplotlib.pyplot as plt
 
-
-def DrawChart(results, datasetName, optimum):
-
-    plt.figure(figsize=(10, 6))
-
-    for label, fitness_history in results.items():
-
-        plt.plot(
-            range(len(fitness_history)),
-            fitness_history,
-            label=label
-        )
-
-    plt.axhline(
-        y=optimum,
-        color='red',
-        linestyle='--',
-        label='Known optimum'
-    )
-
-    plt.xlabel("Generation")
-    plt.ylabel("Best fitness")
-    plt.title(f"Genetic Algorithm - {datasetName}")
-
-    plt.legend()
-    plt.grid(True)
-
-    plt.savefig(f"{datasetName}.png", dpi=300)
-    plt.show()
 
 numberOfItems = 0
 maxWeight = 0
@@ -185,7 +154,7 @@ class Crossover():
         pass
 
     @staticmethod
-    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, crossoverParameter: float,mutationParameter: float):
+    def CreateNewPopulation(population, population_size: int, crossoverType: CrossoverType, crossoverParameter: float, mutationParameter: float, itemsData):
         parents = population.candidates
         new_population = Population()
 
@@ -197,13 +166,13 @@ class Crossover():
 
             if random.random() < crossoverParameter:
                 child = Crossover.Crossover(
-                    parent1, parent2, crossover_type=crossoverType
+                    parent1, parent2, crossover_type=crossoverType, itemsData=itemsData
                 )
             else:
                 child = Candidate()
                 child.items = parent1.items.copy()
 
-            child = Crossover.Mutate(child, mutationParameter=mutationParameter)
+            child = Crossover.Mutate(child, itemsData=itemsData, mutationParameter=mutationParameter)
             child.RepairWeightConstraint()
             child.CalculateFitness()
             new_population.AddToPopulation(child)
@@ -211,14 +180,14 @@ class Crossover():
         return new_population
 
     @staticmethod
-    def Crossover(parent1, parent2, crossover_type: CrossoverType):
+    def Crossover(parent1, parent2, crossover_type: CrossoverType, itemsData):
         match crossover_type:
-            case CrossoverType.ONE_POINT: return Crossover.CrossoverOnePoint(parent1, parent2)
-            case CrossoverType.TWO_POINT: return Crossover.CrossoverTwoPoint(parent1, parent2)
-            case _: return Crossover.CrossoverOnePoint(parent1, parent2) #default jakby ktoś nie podał parametru
+            case CrossoverType.ONE_POINT: return Crossover.CrossoverOnePoint(parent1, parent2, itemsData)
+            case CrossoverType.TWO_POINT: return Crossover.CrossoverTwoPoint(parent1, parent2, itemsData)
+            case _: return Crossover.CrossoverOnePoint(parent1, parent2, itemsData) #default jakby ktoś nie podał parametru
 
     @staticmethod
-    def CrossoverOnePoint(parent1, parent2):
+    def CrossoverOnePoint(parent1, parent2, itemsData):
         child = Candidate()
         crossover_point = random.randint(0, len(itemsData))
         child.items = [
@@ -238,7 +207,7 @@ class Crossover():
         return child
 
     @staticmethod
-    def CrossoverTwoPoint(parent1, parent2):
+    def CrossoverTwoPoint(parent1, parent2, itemsData):
         child = Candidate()
         crossover_point1 = random.randint(0, len(itemsData) - 1)
         crossover_point2 = random.randint(crossover_point1 + 1, len(itemsData))
@@ -263,7 +232,7 @@ class Crossover():
         return child
 
     @staticmethod
-    def Mutate(child, mutationParameter=0.1):
+    def Mutate(child, itemsData, mutationParameter=0.1):
 
         for item in itemsData:
             if random.random() < mutationParameter:
@@ -295,7 +264,14 @@ class KnapsackAlgorithm():
         fitnessHistory = [bestSolution.fitness]
         for i in range(self.numberOfGenerations):
             generation = Selection.Selection(typeOfSelection=self.typeOfSelection, population=generation)
-            generation = Crossover.CreateNewPopulation(generation, self.populationSize, self.crossoverType, self.crossoverParameter, self.mutationParameter)
+            generation = Crossover.CreateNewPopulation(
+                generation,
+                self.populationSize,
+                self.crossoverType,
+                self.crossoverParameter,
+                self.mutationParameter,
+                self.itemsData,
+            )
 
             #for testing:
             # print(f"Generation {i+1} best solution: ")
@@ -449,69 +425,7 @@ def RunMenu():
         print("Global best solution:")
         PrintItems(winningItems)
 
-def RunPredefinedConfigurations():
-    global itemsData, maxWeight, numberOfItems
 
-    filePath = input("Choose path to data file (type Q to quit): ").strip()
-    if filePath.upper() == "Q":
-        exit()
-    try:
-        loadedItems, loadedMaxWeight, loadedNumberOfItems = ImportDataFromFile(filePath)
-    except (OSError, ValueError, IndexError) as error:
-        print(f"Could not read data file: {error}")
-        exit()
-
-    if not loadedItems:
-        print("No items found in the file. Please check the file format and try again.")
-        exit()
-
-    itemsData = loadedItems
-    maxWeight = loadedMaxWeight
-    numberOfItems = loadedNumberOfItems
-
-    optimumPath = input("Choose path to optimum file (type Q to quit): ").strip()
-    if optimumPath.upper() == "Q":
-        exit()
-    try:
-        OPTIMUM = ImportOptimum(optimumPath)
-    except (OSError, ValueError) as error:
-        print(f"Could not read optimum file: {error}")
-        exit()
-
-    results = {}
-
-    configurations = [
-        (0.01, 0.6),
-        (0.05, 0.8),
-        (0.10, 1.0)
-    ]
-
-    for mutation, crossover in configurations:
-
-        knapsackAlgorithm = KnapsackAlgorithm(
-            itemsData=itemsData,
-            populationSize=300,
-            numberOfGenerations=600,
-            typeOfSelection=SelectionType.ROULETTE,
-            crossoverType=CrossoverType.ONE_POINT,
-            mutationParameter=mutation,
-            crossoverParameter=crossover
-        )
-
-        bestSolution, history = knapsackAlgorithm.solve()
-
-        label = f"Mutation={mutation}, Crossover={crossover}"
-
-        results[label] = history
-
-    DrawChart(
-        results,
-        datasetName=Path(filePath).stem,
-        optimum=OPTIMUM
-    )
-
-#commented out for documentation. if you want to run the program yourself, uncomment the following lines and comment the first one
 if __name__ == "__main__":
-    RunPredefinedConfigurations()
-#     RunMenu()
+     RunMenu()
 
